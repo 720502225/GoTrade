@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" width="1200" height="820" font-family="'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#ea580c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="820" fill="#f8fafc" rx="12"/>
+  <text x="600" y="38" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">GoTrade V2（Go版）核心业务与高并发数据流转矢量图</text>
+  <text x="600" y="60" text-anchor="middle" font-size="13" fill="#64748b">Go + Gin 单进程模块化单体 | MySQL 8（强一致交易）| Redis 7（读缓存 + Lua限流）| Kafka KRaft（可靠异步通知）</text>
+
+  <!-- Legend -->
+  <rect x="30" y="75" width="1140" height="32" rx="6" fill="#ffffff" stroke="#e2e8f0"/>
+  <line x1="55" y1="91" x2="90" y2="91" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrow-blue)"/>
+  <text x="98" y="95" font-size="12" fill="#334155">同步主链路（强一致）</text>
+  <line x1="255" y1="91" x2="290" y2="91" stroke="#16a34a" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+  <text x="298" y="95" font-size="12" fill="#334155">读流量缓存链路</text>
+  <line x1="425" y1="91" x2="460" y2="91" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="6,3" marker-end="url(#arrow-orange)"/>
+  <text x="468" y="95" font-size="12" fill="#334155">异步事件链路（Outbox + Kafka）</text>
+  <line x1="690" y1="91" x2="725" y2="91" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="4,3" marker-end="url(#arrow-red)"/>
+  <text x="733" y="95" font-size="12" fill="#334155">超时关单 &amp; 迟到支付退款补偿</text>
+
+  <!-- Layer 1: Clients -->
+  <rect x="30" y="125" width="180" height="230" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="120" y="148" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e3a8a">1. 外部请求入口</text>
+  <rect x="48" y="164" width="144" height="46" rx="6" fill="#ffffff" stroke="#60a5fa"/>
+  <text x="120" y="184" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">买家 / 商家客户端</text>
+  <text x="120" y="200" text-anchor="middle" font-size="11" fill="#475569">浏览 / 下单 / 支付 / 取消</text>
+
+  <rect x="48" y="226" width="144" height="46" rx="6" fill="#ffffff" stroke="#60a5fa"/>
+  <text x="120" y="246" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">模拟支付网关回调</text>
+  <text x="120" y="262" text-anchor="middle" font-size="11" fill="#475569">HMAC 验签回调接口</text>
+
+  <rect x="48" y="288" width="144" height="46" rx="6" fill="#ffffff" stroke="#60a5fa"/>
+  <text x="120" y="308" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">k6 压测 &amp; 故障脚本</text>
+  <text x="120" y="324" text-anchor="middle" font-size="11" fill="#475569">高并发抢购 / 混合读写</text>
+
+  <!-- Layer 2: GoTrade App Container -->
+  <rect x="250" y="125" width="600" height="475" rx="12" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+  <text x="550" y="150" text-anchor="middle" font-size="15" font-weight="bold" fill="#0f172a">2. GoTrade 单进程模块化单体（Go + Gin）</text>
+
+  <!-- Rate Limit Middleware -->
+  <rect x="272" y="168" width="160" height="68" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="352" y="191" text-anchor="middle" font-size="13" font-weight="bold" fill="#92400e">Gin 中间件</text>
+  <text x="352" y="209" text-anchor="middle" font-size="11" fill="#78350f">JWT 鉴权 + Redis Lua</text>
+  <text x="352" y="224" text-anchor="middle" font-size="11" fill="#78350f">用户/活动双维度限流</text>
+
+  <!-- Read Service -->
+  <rect x="470" y="168" width="175" height="68" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="557" y="191" text-anchor="middle" font-size="13" font-weight="bold" fill="#14532d">商品读服务（动静分离）</text>
+  <text x="557" y="209" text-anchor="middle" font-size="11" fill="#166534">Cache Aside + singleflight</text>
+  <text x="557" y="224" text-anchor="middle" font-size="11" fill="#166534">空值缓存 + 随机 TTL</text>
+
+  <!-- Order Service -->
+  <rect x="272" y="268" width="265" height="108" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="404" y="290" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e40af">核心下单服务（单事务强一致）</text>
+  <text x="404" y="309" text-anchor="middle" font-size="11" fill="#1e3a8a">① 幂等键 (user_id, idem_key) + 摘要防重</text>
+  <text x="404" y="326" text-anchor="middle" font-size="11" fill="#1e3a8a">② 校验权威价格与促销窗，落订单快照</text>
+  <text x="404" y="343" text-anchor="middle" font-size="11" fill="#1e3a8a">③ 事务末尾原子预占库存（缩短行锁持有）</text>
+  <text x="404" y="360" text-anchor="middle" font-size="11" fill="#1e3a8a">available -= qty, reserved += qty</text>
+
+  <!-- Payment Callback Service -->
+  <rect x="560" y="268" width="268" height="108" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="694" y="290" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e40af">支付回调 &amp; 竞态治理服务</text>
+  <text x="694" y="309" text-anchor="middle" font-size="11" fill="#1e3a8a">① 验签 + 金额核验 + 支付流水幂等</text>
+  <text x="694" y="326" text-anchor="middle" font-size="11" fill="#1e3a8a">② 状态机条件更新 PENDING → PAID</text>
+  <text x="694" y="343" text-anchor="middle" font-size="11" fill="#1e3a8a">③ 同事务转 sold 并写 Outbox 事件</text>
+  <text x="694" y="360" text-anchor="middle" font-size="11" fill="#dc2626">④ 若已 CANCELED → 自动生成迟到退款单</text>
+
+  <!-- Worker Sub-box -->
+  <rect x="272" y="405" width="556" height="175" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="550" y="427" text-anchor="middle" font-size="13" font-weight="bold" fill="#9a3412">逻辑隔离后台 Worker（可通过 gotrade.worker.enabled 开关独立部署）</text>
+
+  <!-- Outbox Relay -->
+  <rect x="290" y="445" width="165" height="115" rx="8" fill="#ffffff" stroke="#fb923c"/>
+  <text x="372" y="467" text-anchor="middle" font-size="12" font-weight="bold" fill="#9a3412">Outbox 轮询发布器</text>
+  <text x="372" y="486" text-anchor="middle" font-size="11" fill="#7c2d12">短事务 SKIP LOCKED</text>
+  <text x="372" y="502" text-anchor="middle" font-size="11" fill="#7c2d12">租约认领待发事件</text>
+  <text x="372" y="518" text-anchor="middle" font-size="11" fill="#7c2d12">事务外发 Kafka</text>
+  <text x="372" y="534" text-anchor="middle" font-size="11" fill="#7c2d12">确认后标 SENT / 退避重试</text>
+
+  <!-- Webhook Consumer -->
+  <rect x="475" y="445" width="165" height="115" rx="8" fill="#ffffff" stroke="#fb923c"/>
+  <text x="557" y="467" text-anchor="middle" font-size="12" font-weight="bold" fill="#9a3412">Kafka 通知消费者</text>
+  <text x="557" y="486" text-anchor="middle" font-size="11" fill="#7c2d12">franz-go 消费事件</text>
+  <text x="557" y="502" text-anchor="middle" font-size="11" fill="#7c2d12">唯一索引幂等防重</text>
+  <text x="557" y="518" text-anchor="middle" font-size="11" fill="#7c2d12">异步 HTTP 推商户</text>
+  <text x="557" y="534" text-anchor="middle" font-size="11" fill="#7c2d12">失败指数退避 / 死信</text>
+
+  <!-- Timeout Scanner -->
+  <rect x="660" y="445" width="150" height="115" rx="8" fill="#fef2f2" stroke="#ef4444"/>
+  <text x="735" y="467" text-anchor="middle" font-size="12" font-weight="bold" fill="#991b1b">超时关单扫描器</text>
+  <text x="735" y="486" text-anchor="middle" font-size="11" fill="#7f1d1d">索引分页 + SKIP LOCKED</text>
+  <text x="735" y="502" text-anchor="middle" font-size="11" fill="#7f1d1d">核验支付单状态</text>
+  <text x="735" y="518" text-anchor="middle" font-size="11" fill="#7f1d1d">条件更新 CANCELED</text>
+  <text x="735" y="534" text-anchor="middle" font-size="11" fill="#7f1d1d">释放 reserved→available</text>
+
+  <!-- Layer 3: Infrastructure & External -->
+  <!-- Redis -->
+  <rect x="900" y="135" width="270" height="118" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="1035" y="159" text-anchor="middle" font-size="14" font-weight="bold" fill="#065f46">Redis 7（缓存 &amp; 限流）</text>
+  <text x="1035" y="182" text-anchor="middle" font-size="11" fill="#047857">• 商品静态元数据缓存（读写隔离）</text>
+  <text x="1035" y="200" text-anchor="middle" font-size="11" fill="#047857">• Lua 滑动窗口/令牌桶原子限流</text>
+  <text x="1035" y="218" text-anchor="middle" font-size="11" fill="#047857">• 宕机降级：读直查库 / 限流兜底</text>
+  <text x="1035" y="236" text-anchor="middle" font-size="11" fill="#047857">（不承接核心资金库存真相）</text>
+
+  <!-- MySQL -->
+  <rect x="900" y="278" width="270" height="170" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="1035" y="302" text-anchor="middle" font-size="14" font-weight="bold" fill="#1d4ed8">MySQL 8（9张洁净表）</text>
+  <text x="1035" y="324" text-anchor="middle" font-size="11" fill="#1e40af">零物理外键 | 零 ENUM | 金额整数分</text>
+  <text x="1035" y="346" text-anchor="middle" font-size="11" fill="#334155">• product_sku / sku_inventory（冷热分离）</text>
+  <text x="1035" y="365" text-anchor="middle" font-size="11" fill="#334155">• trade_order（内嵌快照+幂等唯一键）</text>
+  <text x="1035" y="384" text-anchor="middle" font-size="11" fill="#334155">• payment_record / refund_record</text>
+  <text x="1035" y="403" text-anchor="middle" font-size="11" fill="#334155">• outbox_event（可靠事件表）</text>
+  <text x="1035" y="422" text-anchor="middle" font-size="11" fill="#334155">• merchant_webhook_delivery（幂等表）</text>
+
+  <!-- Kafka -->
+  <rect x="900" y="472" width="270" height="96" rx="10" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
+  <text x="1035" y="496" text-anchor="middle" font-size="14" font-weight="bold" fill="#c2410c">Kafka KRaft（单容器）</text>
+  <text x="1035" y="518" text-anchor="middle" font-size="11" fill="#9a3412">• Topic: gotrade.payment.succeeded</text>
+  <text x="1035" y="536" text-anchor="middle" font-size="11" fill="#9a3412">• 削峰解耦、Broker 宕机 Outbox 兜底</text>
+  <text x="1035" y="554" text-anchor="middle" font-size="11" fill="#9a3412">• 消费端 At-Least-Once + 唯一约束幂等</text>
+
+  <!-- Mock Merchant Webhook -->
+  <rect x="900" y="594" width="270" height="92" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="1.5"/>
+  <text x="1035" y="618" text-anchor="middle" font-size="14" font-weight="bold" fill="#9d174d">外部商户 Mock Webhook</text>
+  <text x="1035" y="640" text-anchor="middle" font-size="11" fill="#831843">• 可注入 500ms~2s 慢延迟</text>
+  <text x="1035" y="658" text-anchor="middle" font-size="11" fill="#831843">• 可注入 503 故障率 / 停机</text>
+  <text x="1035" y="676" text-anchor="middle" font-size="11" fill="#831843">• 真实证明 MQ 异步化与故障隔离收益</text>
+
+  <!-- Bottom State Machine Strip -->
+  <rect x="30" y="625" width="820" height="165" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="440" y="650" text-anchor="middle" font-size="14" font-weight="bold" fill="#0f172a">核心状态机 &amp; 库存不变量：total_stock = available + reserved + sold（全非负）</text>
+
+  <!-- Order State Nodes -->
+  <rect x="55" y="672" width="150" height="44" rx="22" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>
+  <text x="130" y="699" text-anchor="middle" font-size="12" font-weight="bold" fill="#854d0e">PENDING_PAYMENT</text>
+
+  <rect x="295" y="662" width="110" height="36" rx="18" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="350" y="685" text-anchor="middle" font-size="12" font-weight="bold" fill="#166534">PAID</text>
+
+  <rect x="295" y="718" width="120" height="36" rx="18" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="355" y="741" text-anchor="middle" font-size="12" font-weight="bold" fill="#991b1b">CANCELED</text>
+
+  <rect x="520" y="718" width="305" height="44" rx="8" fill="#fef2f2" stroke="#ef4444" stroke-dasharray="4,2"/>
+  <text x="672" y="737" text-anchor="middle" font-size="11" font-weight="bold" fill="#991b1b">迟到支付补偿：保持 CANCELED，禁止复活 PAID</text>
+  <text x="672" y="753" text-anchor="middle" font-size="11" fill="#7f1d1d">写 refund_record(LATE_PAYMENT) 自动退款</text>
+
+  <rect x="520" y="662" width="305" height="40" rx="8" fill="#f0fdf4" stroke="#22c55e"/>
+  <text x="672" y="680" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">支付确认：reserved → sold + 写 Outbox</text>
+  <text x="672" y="695" text-anchor="middle" font-size="11" fill="#166534">异步推送商户 Webhook（慢 IO 与交易解耦）</text>
+
+  <!-- State Machine Arrows -->
+  <line x1="205" y1="686" x2="292" y2="680" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="248" y="675" text-anchor="middle" font-size="10" fill="#1e40af">支付成功</text>
+  <line x1="205" y1="704" x2="292" y2="732" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+  <text x="242" y="732" text-anchor="middle" font-size="10" fill="#991b1b">取消/超时</text>
+  <line x1="405" y1="680" x2="517" y2="680" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <line x1="415" y1="736" x2="517" y2="736" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,2" marker-end="url(#arrow-red)"/>
+  <text x="466" y="728" text-anchor="middle" font-size="10" fill="#991b1b">迟到回调</text>
+
+  <!-- Main Connecting Arrows -->
+  <!-- Client to RateLimit -->
+  <line x1="210" y1="195" x2="268" y2="195" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+  <!-- Gateway to Payment Callback -->
+  <path d="M 192 250 L 230 250 L 230 390 L 620 390 L 620 379" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <!-- RateLimit to ReadSvc -->
+  <line x1="432" y1="202" x2="466" y2="202" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <!-- RateLimit to OrderSvc -->
+  <line x1="352" y1="236" x2="352" y2="265" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <!-- ReadSvc to Redis -->
+  <line x1="645" y1="192" x2="896" y2="192" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <!-- RateLimit to Redis -->
+  <path d="M 352 168 L 352 156 L 896 156" fill="none" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <!-- OrderSvc & PaymentSvc to MySQL -->
+  <line x1="828" y1="320" x2="896" y2="320" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+  <path d="M 537 320 L 550 320 L 550 385 L 870 385 L 870 350 L 896 350" fill="none" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <!-- MySQL to OutboxRelay -->
+  <path d="M 900 415 L 865 415 L 865 590 L 372 590 L 372 563" fill="none" stroke="#ea580c" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-orange)"/>
+  <!-- OutboxRelay to Kafka -->
+  <path d="M 455 568 L 896 525" fill="none" stroke="#ea580c" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-orange)"/>
+  <!-- Kafka to WebhookConsumer -->
+  <path d="M 900 505 L 855 505 L 855 435 L 557 435 L 557 443" fill="none" stroke="#ea580c" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-orange)"/>
+  <!-- WebhookConsumer to MockMerchant -->
+  <path d="M 557 560 L 557 608 L 896 635" fill="none" stroke="#ea580c" stroke-width="2.2" stroke-dasharray="5,3" marker-end="url(#arrow-orange)"/>
+  <!-- TimeoutScanner to MySQL -->
+  <path d="M 810 490 L 882 490 L 882 390 L 896 390" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrow-red)"/>
+</svg>

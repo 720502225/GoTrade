@@ -1,0 +1,35 @@
+# Go build / test / coverage artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.txt
+bin/
+dist/
+/gotrade
+/mockwebhook
+
+# Local environment & secrets
+.env
+.env.*
+!.env.example
+
+# IDE / OS / WSL metadata
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+
+# Benchmark raw dumps (keep summary.md only)
+loadtest/results/*
+!loadtest/results/summary.md
+
+# Local study notes, tutorials, interview prep & resume (keep architecture diagram only)
+docs/*
+!docs/gotrade_business_flow.svg

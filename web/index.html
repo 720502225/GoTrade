@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GoTrade V2 控制台</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶栏 Header：健康检查 + 账号状态 + 紧凑登录/注册区 -->
+    <header class="topbar">
+      <div class="topbar-main">
+        <div class="brand">
+          <span class="brand-logo">GT</span>
+          <div class="brand-text">
+            <h1>GoTrade V2</h1>
+            <p>限时抢购 · 高并发交易与故障注入演示台</p>
+          </div>
+        </div>
+
+        <div class="health-group">
+          <div id="health-badges" class="health-badges">
+            <span class="badge badge-muted">MySQL: 检测中</span>
+            <span class="badge badge-muted">Redis: 检测中</span>
+            <span class="badge badge-muted">Kafka: 检测中</span>
+          </div>
+          <button id="btn-refresh-health" type="button" class="btn btn-sm btn-ghost">刷新健康</button>
+        </div>
+
+        <div class="account-group">
+          <span id="auth-status" class="auth-pill">未登录</span>
+          <button id="btn-logout" type="button" class="btn btn-sm btn-outline">退出</button>
+        </div>
+      </div>
+
+      <div class="topbar-auth">
+        <span class="auth-label">账号认证</span>
+        <input id="auth-username" type="text" placeholder="用户名（如 buyer1 / merchant1）" autocomplete="username">
+        <input id="auth-password" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password">
+        <button id="btn-login" type="button" class="btn btn-sm btn-primary">登录</button>
+        <button id="btn-register" type="button" class="btn btn-sm btn-secondary">注册</button>
+      </div>
+    </header>
+
+    <!-- 4 个切换 Tab -->
+    <nav class="tabs" role="tablist" aria-label="功能模块">
+      <button type="button" class="tab-btn active" data-tab="shop" role="tab">1. 买家商城 &amp; 抢购下单</button>
+      <button type="button" class="tab-btn" data-tab="orders" role="tab">2. 我的订单 · 支付与退款</button>
+      <button type="button" class="tab-btn" data-tab="merchant" role="tab">3. 商家工作台</button>
+      <button type="button" class="tab-btn" data-tab="webhook" role="tab">4. Mock 商户故障注入 (:8089)</button>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="workspace">
+      <!-- Tab 1：买家商城 & 抢购下单 -->
+      <section id="tab-shop" class="tab-panel active">
+        <div class="grid-shop">
+          <div class="col-stack">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2>在售商品列表 (SKU)</h2>
+                  <p class="card-sub">支持点选填充下单表单或查看 Redis 缓存详情</p>
+                </div>
+                <button id="btn-load-skus" type="button" class="btn btn-sm btn-outline">刷新商品</button>
+              </div>
+              <div id="sku-list" class="list-container">
+                <p class="empty-tip">点击「刷新商品」加载当前在售 SKU 列表。</p>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2>商品详情 &amp; 缓存 / 实时库存</h2>
+                  <p class="card-sub">动静分离：静态信息走 Redis Cache-Aside，库存直读 MySQL</p>
+                </div>
+                <button id="btn-refresh-sku-detail" type="button" class="btn btn-sm btn-outline">再次查详情</button>
+              </div>
+              <div id="sku-detail-box" class="detail-box">
+                <p class="empty-tip">选择商品查看详情，此处将展示 <code>cacheHit</code> 命中徽章与实时库存（<code>available / reserved / sold</code>）。</p>
+              </div>
+            </article>
+          </div>
+
+          <article class="card card-sticky">
+            <div class="card-header">
+              <div>
+                <h2>抢购下单 &amp; 限流演示</h2>
+                <p class="card-sub">验证原子扣库存、幂等重放、防改价与 Redis Lua 双维度限流</p>
+              </div>
+            </div>
+            <div class="form-grid">
+              <label class="field">
+                <span>SKU ID</span>
+                <input id="order-sku-id" type="text" placeholder="输入 SKU ID 或从左侧点选">
+              </label>
+
+              <div class="form-row-2">
+                <label class="field">
+                  <span>购买数量</span>
+                  <input id="order-qty" type="number" value="1" min="1" step="1">
+                </label>
+                <label class="field">
+                  <span>期望单价（分）</span>
+                  <input id="order-expected-price" type="number" min="0" step="1" placeholder="如 19900">
+                </label>
+              </div>
+
+              <label class="field">
+                <span>幂等键（Idempotency-Key）</span>
+                <div class="input-with-btn">
+                  <input id="order-idem-key" type="text" placeholder="点击右侧生成唯一键">
+                  <button id="btn-new-idem" type="button" class="btn btn-sm btn-outline">随机生成</button>
+                </div>
+              </label>
+
+              <div class="btn-row">
+                <button id="btn-create-order" type="button" class="btn btn-primary">提交下单</button>
+                <button id="btn-burst-orders" type="button" class="btn btn-warning">连发 15 次测限流</button>
+              </div>
+
+              <p class="form-hint">
+                提示：复用同幂等键同参重放返回同单号；改参返回 <code>409</code>；商家改价后期望单价不匹配返回 <code>422</code>；连发 15 次可直观触发 <code>429</code> 限流。
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Tab 2：我的订单、支付与迟到退款 -->
+      <section id="tab-orders" class="tab-panel">
+        <div class="grid-orders">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>我的订单列表</h2>
+                <p class="card-sub">查看状态流转（PENDING / PAID / CANCELED）并选中操作</p>
+              </div>
+              <button id="btn-load-orders" type="button" class="btn btn-sm btn-outline">刷新订单</button>
+            </div>
+            <div id="order-list" class="list-container">
+              <p class="empty-tip">登录后点击「刷新订单」加载当前账号订单。</p>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>订单详情 · 支付回调与迟到退款</h2>
+                <p class="card-sub">支持取消订单、创建支付单、演示支付成功/失败、查支付单与查退款单</p>
+              </div>
+            </div>
+            <div id="order-detail-box" class="detail-box">
+              <p class="empty-tip">请从左侧订单列表选择一笔订单，或通过输入订单号执行取消、支付与退款补偿演示。</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Tab 3：商家工作台 -->
+      <section id="tab-merchant" class="tab-panel">
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>1. 开通商家 &amp; Webhook 配置</h2>
+                <p class="card-sub">配置外部商户回调地址与 HMAC-SHA256 验签密钥</p>
+              </div>
+            </div>
+            <div class="form-grid">
+              <label class="field">
+                <span>商家名称</span>
+                <input id="merchant-name" type="text" placeholder="如：星辰数码旗舰店">
+              </label>
+              <label class="field">
+                <span>Webhook URL</span>
+                <input id="merchant-webhook-url" type="url" value="http://127.0.0.1:8089/webhook/orders">
+              </label>
+              <label class="field">
+                <span>Webhook Secret</span>
+                <input id="merchant-webhook-secret" type="text" placeholder="如：demo-webhook-secret">
+              </label>
+              <div class="btn-row">
+                <button id="btn-create-merchant" type="button" class="btn btn-primary">开通商家</button>
+                <button id="btn-update-webhook" type="button" class="btn btn-outline">更新 Webhook</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>2. 新建商品 SKU</h2>
+                <p class="card-sub">支持普通售卖与限时抢购（FLASH）时间窗配置</p>
+              </div>
+            </div>
+            <div class="form-grid">
+              <label class="field">
+                <span>商品标题</span>
+                <input id="sku-title" type="text" placeholder="如：限量版机械键盘">
+              </label>
+              <div class="form-row-2">
+                <label class="field">
+                  <span>价格（分）</span>
+                  <input id="sku-price-fen" type="number" value="19900" min="1" step="1">
+                </label>
+                <label class="field">
+                  <span>初始库存</span>
+                  <input id="sku-stock" type="number" value="10" min="0" step="1">
+                </label>
+              </div>
+              <div class="form-row-2">
+                <label class="field">
+                  <span>上架状态</span>
+                  <select id="sku-status">
+                    <option value="ON_SALE" selected>ON_SALE（在售）</option>
+                    <option value="DRAFT">DRAFT（草稿）</option>
+                    <option value="OFF_SALE">OFF_SALE（下架）</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>售卖模式</span>
+                  <select id="sku-sale-mode">
+                    <option value="NORMAL" selected>NORMAL（常规）</option>
+                    <option value="FLASH">FLASH（限时抢购）</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-row-2">
+                <label class="field">
+                  <span>开抢时间（可选 RFC3339）</span>
+                  <input id="sku-sale-start" type="text" placeholder="2026-11-26T10:00:00+08:00">
+                </label>
+                <label class="field">
+                  <span>结束时间（可选 RFC3339）</span>
+                  <input id="sku-sale-end" type="text" placeholder="2026-11-26T22:00:00+08:00">
+                </label>
+              </div>
+              <div class="btn-row">
+                <button id="btn-create-sku" type="button" class="btn btn-primary">创建 SKU</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>3. 修改 SKU &amp; 调整库存</h2>
+                <p class="card-sub">改价/上下架后主动失效 Redis 缓存；库存增减走原子更新</p>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="form-row-2">
+                <label class="field">
+                  <span>目标 SKU ID</span>
+                  <input id="edit-sku-id" type="text" placeholder="SKU ID">
+                </label>
+                <label class="field">
+                  <span>新标题（可选）</span>
+                  <input id="edit-sku-title" type="text" placeholder="留空则不修改">
+                </label>
+              </div>
+              <div class="form-row-2">
+                <label class="field">
+                  <span>新价格（分，可选）</span>
+                  <input id="edit-sku-price" type="number" min="0" step="1" placeholder="留空则不修改">
+                </label>
+                <label class="field">
+                  <span>新状态</span>
+                  <select id="edit-sku-status">
+                    <option value="">-- 不修改 --</option>
+                    <option value="ON_SALE">ON_SALE（在售）</option>
+                    <option value="DRAFT">DRAFT（草稿）</option>
+                    <option value="OFF_SALE">OFF_SALE（下架）</option>
+                  </select>
+                </label>
+              </div>
+              <div class="btn-row">
+                <button id="btn-update-sku" type="button" class="btn btn-secondary">保存 SKU 修改</button>
+              </div>
+
+              <hr class="divider">
+
+              <div class="form-row-2">
+                <label class="field">
+                  <span>调库 SKU ID</span>
+                  <input id="adj-sku-id" type="text" placeholder="SKU ID">
+                </label>
+                <label class="field">
+                  <span>库存变动量（正增负减）</span>
+                  <input id="adj-delta" type="number" value="10" step="1" placeholder="如 10 或 -5">
+                </label>
+              </div>
+              <div class="btn-row">
+                <button id="btn-adjust-stock" type="button" class="btn btn-outline">提交库存调整</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>4. Webhook 异步投递日志</h2>
+                <p class="card-sub">观察 Transactional Outbox → Kafka 投递状态与退避重试</p>
+              </div>
+              <button id="btn-load-deliveries" type="button" class="btn btn-sm btn-outline">刷新投递日志</button>
+            </div>
+            <div id="delivery-list" class="list-container">
+              <p class="empty-tip">点击「刷新投递日志」查看外部商户 Webhook 投递记录。</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Tab 4：Mock 外部商户故障注入控制台 (:8089) -->
+      <section id="tab-webhook" class="tab-panel">
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>Mock 外部商户故障注入 (:8089)</h2>
+                <p class="card-sub">动态注入慢响应、随机失败、连续失败或完全宕机，验证异步解耦与重试</p>
+              </div>
+            </div>
+            <div class="form-grid">
+              <label class="field">
+                <span>Mock Webhook 服务地址</span>
+                <input id="mock-base-url" type="url" value="http://127.0.0.1:8089">
+              </label>
+              <div class="form-row-2">
+                <label class="field">
+                  <span>固定延迟 delayMs (ms)</span>
+                  <input id="mock-delay-ms" type="number" value="0" min="0" step="50">
+                </label>
+                <label class="field">
+                  <span>随机失败率 failRate (0~1)</span>
+                  <input id="mock-fail-rate" type="number" value="0" min="0" max="1" step="0.1">
+                </label>
+              </div>
+              <div class="form-row-2 form-row-align">
+                <label class="field">
+                  <span>连续失败次数 failNextN</span>
+                  <input id="mock-fail-next-n" type="number" value="0" min="0" step="1">
+                </label>
+                <label class="checkbox-field">
+                  <input id="mock-down" type="checkbox">
+                  <span>模拟服务宕机（down = 503）</span>
+                </label>
+              </div>
+              <div class="btn-row">
+                <button id="btn-apply-fault" type="button" class="btn btn-primary">应用故障配置</button>
+                <button id="btn-refresh-mock-stats" type="button" class="btn btn-outline">刷新统计</button>
+                <button id="btn-reset-mock-stats" type="button" class="btn btn-danger-outline">重置统计</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>Mock 商户实时统计输出</h2>
+                <p class="card-sub">展示累计接收次数、成功/失败计数及最近收到的签名事件</p>
+              </div>
+            </div>
+            <div id="mock-stats-box" class="detail-box">
+              <p class="empty-tip">点击「刷新统计」获取 <code>mockwebhook (:8089)</code> 的当前配置与统计数据。</p>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部精简 HTTP 实时日志栏 -->
+    <section class="log-panel" aria-label="HTTP 实时请求日志">
+      <div class="log-header">
+        <div class="log-title-group">
+          <span class="log-title">HTTP 实时日志</span>
+          <span class="log-legend">实时追踪 <code>200/201</code> · <code>409</code> 幂等冲突 · <code>422</code> 校验/改价 · <code>429</code> 限流</span>
+        </div>
+        <button id="btn-clear-log" type="button" class="btn btn-xs btn-ghost">清空日志</button>
+      </div>
+      <div id="api-log" class="api-log">
+        <div class="log-empty">暂无请求记录，执行上方操作即可在此查看状态码与返回 JSON。</div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/api.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
